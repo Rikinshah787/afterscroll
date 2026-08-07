@@ -11,8 +11,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-
-type ScoutMood = "ready" | "listening" | "thinking" | "bright";
+import ScoutFace, { type ScoutMood } from "./ScoutFace";
 
 type SpeechResult = { transcript: string };
 
@@ -53,26 +52,6 @@ function answerFor(question: string) {
     return "Start with a practical ML project. Your transformer cheat sheet is the right second save when you need a focused refresher.";
   }
   return "I found three time-sensitive saves. AI Fellowship is due first on Aug 20, followed by the Cerebral Valley Hackathon on Aug 25.";
-}
-
-function ScoutFace({ mood }: { mood: ScoutMood }) {
-  const label =
-    mood === "listening"
-      ? "Scout is listening"
-      : mood === "thinking"
-        ? "Scout is thinking"
-        : mood === "bright"
-          ? "Scout is happy"
-          : "Scout is ready";
-
-  return (
-    <span className={`scout-avatar scout-avatar--${mood}`} aria-label={label}>
-      <span className="scout-avatar__antenna" />
-      <span className="scout-avatar__eye scout-avatar__eye--left" />
-      <span className="scout-avatar__eye scout-avatar__eye--right" />
-      <span className="scout-avatar__mouth" />
-    </span>
-  );
 }
 
 export default function FloatingScout({ onOpenAsk }: { onOpenAsk: () => void }) {

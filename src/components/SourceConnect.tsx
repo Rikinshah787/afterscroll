@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { ArrowRight, Check, LoaderCircle, RefreshCw } from "lucide-react";
-import { memories } from "@/lib/data";
 import { XLogo } from "./icons";
+import HomeScout from "./HomeScout";
 
 type ConnectionPhase = "idle" | "connecting" | "syncing";
 
@@ -32,9 +32,11 @@ const sources = [
 export default function SourceConnect({
   xConnected,
   onConnectionChange,
+  onOpenAsk,
 }: {
   xConnected: boolean;
   onConnectionChange: (connected: boolean) => void;
+  onOpenAsk?: () => void;
 }) {
   const [phase, setPhase] = useState<ConnectionPhase>("idle");
   const [synced, setSynced] = useState(false);
@@ -81,10 +83,16 @@ export default function SourceConnect({
         }}
       />
 
-      <div className="relative grid gap-7 p-7 lg:min-h-[370px] lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:p-8">
+      <div
+        className={`relative grid gap-7 p-7 lg:p-8 ${
+          onOpenAsk
+            ? "lg:min-h-[370px] lg:grid-cols-[1.05fr_0.95fr] lg:items-center"
+            : "lg:grid-cols-1"
+        }`}
+      >
         <div>
           <span className="panel-eyebrow">
-            {xConnected ? "Your import is ready" : "Connect a source"}
+            {xConnected ? "01 / Import ready" : "01 / Connect a source"}
           </span>
           <h1 className="mt-2 max-w-xl text-[34px] font-extrabold leading-[1.08] tracking-tight sm:text-[42px]">
             {xConnected ? "Your saved posts are in motion." : "Turn saved posts into next moves."}
@@ -154,44 +162,7 @@ export default function SourceConnect({
           </div>
         </div>
 
-        <div className="grid min-h-[280px] grid-cols-[1.15fr_0.85fr] gap-3">
-          <article
-            className="animate-fade-up relative overflow-hidden rounded-xl border border-white/10 bg-card-muted bg-cover bg-center shadow-xl"
-            style={{ backgroundImage: `url("${memories[0].media.image}")` }}
-          >
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-            <div className="absolute inset-x-3 top-3 flex items-center justify-between">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-black text-white shadow-lg">
-                <XLogo size={11} />
-              </span>
-              <span className="rounded-md bg-white/90 px-1.5 py-1 text-[10px] font-bold text-black">
-                {memories[0].amount}
-              </span>
-            </div>
-            <div className="absolute inset-x-3 bottom-3">
-              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-white/70">Ready to act</p>
-              <p className="mt-1 text-[15px] font-bold leading-tight text-white">{memories[0].title}</p>
-            </div>
-          </article>
-
-          <div className="grid grid-rows-2 gap-2.5">
-            {memories.slice(1, 3).map((memory, index) => (
-              <article
-                key={memory.id}
-                className="animate-fade-up relative overflow-hidden rounded-xl border border-white/10 bg-card-muted bg-cover bg-center shadow-lg"
-                style={{
-                  backgroundImage: `url("${memory.media.image}")`,
-                  animationDelay: `${index * 85 + 90}ms`,
-                }}
-              >
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                <div className="absolute inset-x-2.5 bottom-2.5">
-                  <p className="line-clamp-2 text-[11px] font-bold leading-tight text-white">{memory.title}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
+        {onOpenAsk && <HomeScout onOpenAsk={onOpenAsk} />}
       </div>
     </section>
   );

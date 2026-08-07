@@ -5,7 +5,7 @@ import Sidebar, { type NavLabel } from "@/components/Sidebar";
 import YourMemory from "@/components/YourMemory";
 import AskAfterScroll from "@/components/AskAfterScroll";
 import IntelligenceEconomics from "@/components/IntelligenceEconomics";
-import FloatingScout from "@/components/FloatingScout";
+import ScoutInsights from "@/components/ScoutInsights";
 import SettingsPanel from "@/components/SettingsPanel";
 import SourceConnect from "@/components/SourceConnect";
 
@@ -23,11 +23,13 @@ export default function Home() {
 
       <main className="mx-auto flex min-w-0 max-w-[1360px] flex-1 flex-col gap-6 p-4 sm:p-8">
         {active === "Home" && (
-          <section className="mx-auto w-full max-w-[1160px] pt-2">
+          <section className="mx-auto w-full max-w-[1160px] space-y-5 pt-2">
             <SourceConnect
               xConnected={xConnected}
               onConnectionChange={setXConnected}
+              onOpenAsk={() => setActive("Ask")}
             />
+            <ScoutInsights />
           </section>
         )}
 
@@ -41,7 +43,6 @@ export default function Home() {
           />
         )}
       </main>
-      {active === "Home" && <FloatingScout onOpenAsk={() => setActive("Ask")} />}
     </div>
   );
 }

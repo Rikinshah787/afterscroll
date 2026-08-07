@@ -24,66 +24,49 @@ export default function Sidebar({
   xConnected: boolean;
 }) {
   return (
-    <aside className="custom-scroll sticky top-0 flex h-screen w-[72px] shrink-0 flex-col gap-6 overflow-y-auto border-r border-border bg-card px-3 py-4 sm:w-[276px] sm:px-5 sm:py-6">
-      {/* Brand */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[15px] font-bold text-white"
-            style={{
-              background:
-                "linear-gradient(135deg, var(--primary) 0%, #8b6bff 100%)",
-            }}
-          >
-            AS
-          </span>
-          <div className="hidden leading-tight sm:block">
-            <p className="text-[15px] font-bold">AfterScroll</p>
-            <p className="text-[11px] text-muted">Turn saves into action</p>
-          </div>
-        </div>
-        <span className="hidden sm:inline-flex">
-          <ThemeToggle />
-        </span>
-      </div>
+    <aside className="custom-scroll sticky top-0 flex h-screen w-[84px] shrink-0 flex-col items-center gap-5 overflow-y-auto border-r border-border bg-card px-3 py-5">
+      <span
+        title="AfterScroll"
+        className="flex h-10 w-10 items-center justify-center rounded-xl text-[13px] font-extrabold text-white"
+        style={{ background: "var(--primary)" }}
+      >
+        AS
+      </span>
 
-      {/* Nav */}
-      <nav className="flex flex-col gap-1">
+      <nav className="flex w-full flex-col items-center gap-2 border-y border-border py-3">
         {navItems.map(({ label, icon: Icon }) => (
           <button
             key={label}
             type="button"
             aria-current={active === label ? "page" : undefined}
             aria-label={label}
+            title={label}
             onClick={() => onNavChange(label)}
-            className={`flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors sm:justify-start ${
+            className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
               active === label
                 ? "bg-primary text-white shadow-sm"
                 : "text-muted hover:bg-primary-50 hover:text-primary"
             }`}
           >
-            <Icon size={18} strokeWidth={2} />
-            <span className="hidden sm:inline">{label}</span>
+            <Icon size={17} strokeWidth={2.1} />
+            <span className="sr-only">{label}</span>
           </button>
         ))}
       </nav>
 
-      <div className="mt-auto rounded-xl border border-border bg-card-muted p-2.5 sm:p-3">
-        <div className="flex items-center justify-center gap-2 sm:justify-start">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black text-white">
+      <div className="mt-auto flex flex-col items-center gap-3">
+        <span
+          title={xConnected ? "X connected" : "X not connected"}
+          className={`relative flex h-9 w-9 items-center justify-center rounded-lg border ${
+            xConnected ? "border-success bg-success-bg text-success" : "border-border bg-card-muted text-muted"
+          }`}
+        >
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-black text-white">
             <XLogo size={12} />
           </span>
-          <div className="hidden min-w-0 sm:block">
-            <p className="text-[11px] font-semibold">X</p>
-            <p
-              className="flex items-center gap-1 text-[10px] font-medium"
-              style={{ color: xConnected ? "var(--success)" : "var(--muted)" }}
-            >
-              {xConnected && <Check size={10} strokeWidth={3} />}
-              {xConnected ? "Connected" : "Not connected"}
-            </p>
-          </div>
-        </div>
+          {xConnected && <Check className="absolute -right-1 -top-1 rounded-full bg-success p-0.5 text-white" size={13} strokeWidth={3} />}
+        </span>
+        <ThemeToggle />
       </div>
     </aside>
   );
