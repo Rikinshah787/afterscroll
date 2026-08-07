@@ -232,7 +232,12 @@ export default function AskAfterScroll() {
         .join(" ")
         .trim();
       setQuery(transcript);
-      setNotice(transcript ? "Voice captured. Review it, then send." : "I did not catch that. Try again.");
+      if (!transcript) {
+        setNotice("I did not catch that. Try again.");
+        return;
+      }
+      setNotice("Scout is thinking...");
+      void sendQuestion(transcript);
     };
     recognition.onend = () => setListening(false);
     recognition.onerror = () => {

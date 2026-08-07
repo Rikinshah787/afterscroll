@@ -111,11 +111,12 @@ export default function HomeScout({ onOpenAsk }: { onOpenAsk: () => void }) {
         .join(" ")
         .trim();
       setQuery(transcript);
-      setNotice(
-        transcript
-          ? "Voice captured. Send it whenever you are ready."
-          : "I did not catch that. Try once more.",
-      );
+      if (!transcript) {
+        setNotice("I did not catch that. Try once more.");
+        return;
+      }
+      setNotice("Scout is thinking...");
+      void askScout(transcript);
     };
     recognition.onend = () => {
       setListening(false);
