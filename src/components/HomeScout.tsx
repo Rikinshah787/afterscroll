@@ -2,6 +2,7 @@
 
 import { FormEvent, useRef, useState } from "react";
 import { ArrowUp, Mic, MicOff, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { socialMedoa } from "@/lib/socialMedoa";
 import ScoutFace, { type ScoutMood } from "./ScoutFace";
 
 type SpeechResult = { transcript: string };
@@ -34,17 +35,6 @@ const prompts = [
   "What should I learn next?",
 ];
 
-function answerFor(question: string) {
-  const normalized = question.toLowerCase();
-  if (/(weekend|place|food|coffee|where)/.test(normalized)) {
-    return "You have two easy San Francisco stops saved: the burger spot first, then Blue Bottle in Hayes Valley.";
-  }
-  if (/(learn|study|project|build|read)/.test(normalized)) {
-    return "Start with a practical ML project. Your transformer cheat sheet is the right second save when you need a focused refresher.";
-  }
-  return "I found three time-sensitive saves. AI Fellowship is due first on Aug 20, followed by the Cerebral Valley Hackathon on Aug 25.";
-}
-
 export default function HomeScout({ onOpenAsk }: { onOpenAsk: () => void }) {
   const [query, setQuery] = useState("");
   const [lastQuestion, setLastQuestion] = useState("");
@@ -70,7 +60,7 @@ export default function HomeScout({ onOpenAsk }: { onOpenAsk: () => void }) {
     window.speechSynthesis.speak(utterance);
   };
 
-  const askScout = (nextQuestion: string) => {
+  const askScout = async (nextQuestion: string) => {
     const cleanedQuestion = nextQuestion.trim();
     if (!cleanedQuestion || mood === "thinking") return;
 
@@ -79,12 +69,16 @@ export default function HomeScout({ onOpenAsk }: { onOpenAsk: () => void }) {
     setNotice("");
     setMood("thinking");
 
-    window.setTimeout(() => {
-      const nextReply = answerFor(cleanedQuestion);
-      setReply(nextReply);
+    try {
+      const response = await socialMedoa.ask(cleanedQuestion);
+      setReply(response.answer);
       setMood("bright");
-      if (voiceOn) speak(nextReply);
-    }, 560);
+      if (voiceOn) speak(response.answer);
+    } catch (error) {
+      setMood("ready");
+      setNotice(error instanceof Error ? error.message : "Scout could not reach Social-MeDoa.");
+      setReply("I cannot reach your Social-MeDoa memory yet. Add the backend environment values, then try again.");
+    }
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {

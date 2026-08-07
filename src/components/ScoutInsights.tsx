@@ -1,34 +1,63 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { BrainCircuit, CalendarClock, Sparkles } from "lucide-react";
-import { askData, economics } from "@/lib/data";
+import { socialMedoa } from "@/lib/socialMedoa";
 
-const insights = [
-  {
-    label: "Needs attention",
-    value: `${askData.deadlinesWithin14Days} deadlines`,
-    detail: "within two weeks",
-    icon: CalendarClock,
-    tone: "var(--red)",
-    background: "var(--red-bg)",
-  },
-  {
-    label: "Useful context",
-    value: `${askData.memoriesFound} strong matches`,
-    detail: "for your next question",
-    icon: Sparkles,
-    tone: "var(--amber)",
-    background: "var(--amber-bg)",
-  },
-  {
-    label: "Scout's advantage",
-    value: `${economics.thisQuery.avoidedPct}% less noise`,
-    detail: "than rereading everything",
-    icon: BrainCircuit,
-    tone: "var(--blue)",
-    background: "var(--blue-bg)",
-  },
-];
+type Counts = { todos: number; events: number; addedEvents: number; insights: number };
 
-export default function ScoutInsights() {
+export default function ScoutInsights({ refreshKey = 0 }: { refreshKey?: number }) {
+  const [counts, setCounts] = useState<Counts>({ todos: 0, events: 0, addedEvents: 0, insights: 0 });
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([socialMedoa.todos(), socialMedoa.events(), socialMedoa.insights()])
+      .then(([todoResult, eventResult, insightResult]) => {
+        if (!active) return;
+        setCounts({
+          todos: todoResult.todos.filter((todo) => !todo.done).length,
+          events: eventResult.events.length,
+          addedEvents: eventResult.events.filter((event) => event.added).length,
+          insights: insightResult.insights.length,
+        });
+        setError("");
+      })
+      .catch((fetchError) => {
+        if (active) setError(fetchError instanceof Error ? fetchError.message : "Social-MeDoa data is unavailable.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshKey]);
+
+  const insights = [
+    {
+      label: "Needs attention",
+      value: `${counts.todos} to-dos`,
+      detail: "still waiting for a next move",
+      icon: CalendarClock,
+      tone: "var(--red)",
+      background: "var(--red-bg)",
+    },
+    {
+      label: "Upcoming plans",
+      value: `${counts.events} events`,
+      detail: counts.addedEvents ? `${counts.addedEvents} on your Google Calendar` : "ready for your calendar",
+      icon: Sparkles,
+      tone: "var(--amber)",
+      background: "var(--amber-bg)",
+    },
+    {
+      label: "Useful context",
+      value: `${counts.insights} memories`,
+      detail: "stored by Social-MeDoa",
+      icon: BrainCircuit,
+      tone: "var(--blue)",
+      background: "var(--blue-bg)",
+    },
+  ];
+
   return (
     <section className="border-t border-border pt-5">
       <div className="flex items-end justify-between gap-4">
@@ -60,6 +89,7 @@ export default function ScoutInsights() {
           </article>
         ))}
       </div>
+      {error && <p className="mt-3 text-[11px] text-muted">{error}</p>}
     </section>
   );
 }

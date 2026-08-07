@@ -36,6 +36,7 @@ export interface Memory {
   title: string;
   description: string;
   meta: string;
+  sourceUrl?: string;
   category: MemoryCategory;
   categoryLabel: string;
   action: { label: string; tone: ActionTone };

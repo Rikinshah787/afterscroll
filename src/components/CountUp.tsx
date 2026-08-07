@@ -20,47 +20,36 @@ export default function CountUp({
   className = "",
 }: CountUpProps) {
   const [display, setDisplay] = useState(0);
-  const ref = useRef<HTMLSpanElement | null>(null);
-  const started = useRef(false);
+  const displayedValueRef = useRef(0);
 
   useEffect(() => {
+    let animationFrame: number | undefined;
+    const updateDisplay = (nextValue: number) => {
+      displayedValueRef.current = nextValue;
+      setDisplay(nextValue);
+    };
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
     if (reduce) {
-      const raf = requestAnimationFrame(() => setDisplay(value));
-      return () => cancelAnimationFrame(raf);
+      animationFrame = requestAnimationFrame(() => updateDisplay(value));
+      return () => {
+        if (animationFrame !== undefined) cancelAnimationFrame(animationFrame);
+      };
     }
 
-    const node = ref.current;
-    if (!node) return;
-
-    const run = () => {
-      if (started.current) return;
-      started.current = true;
-      const start = performance.now();
-      const from = 0;
-
-      const tick = (now: number) => {
-        const t = Math.min((now - start) / duration, 1);
-        // easeOutCubic
-        const eased = 1 - Math.pow(1 - t, 3);
-        setDisplay(from + (value - from) * eased);
-        if (t < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+    const start = performance.now();
+    const from = displayedValueRef.current;
+    const tick = (now: number) => {
+      const t = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      updateDisplay(from + (value - from) * eased);
+      if (t < 1) animationFrame = requestAnimationFrame(tick);
     };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) run();
-        });
-      },
-      { threshold: 0.4 }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
+    animationFrame = requestAnimationFrame(tick);
+    return () => {
+      if (animationFrame) cancelAnimationFrame(animationFrame);
+    };
   }, [value, duration]);
 
   const formatted =
@@ -72,7 +61,7 @@ export default function CountUp({
       : Math.round(display).toLocaleString("en-US");
 
   return (
-    <span ref={ref} className={`tabular ${className}`}>
+    <span className={`tabular ${className}`}>
       {prefix}
       {formatted}
       {suffix}

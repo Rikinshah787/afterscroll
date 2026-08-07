@@ -15,9 +15,11 @@ import {
   VolumeX,
 } from "lucide-react";
 import { askData, memories } from "@/lib/data";
+import { socialMedoa } from "@/lib/socialMedoa";
 import { XLogo } from "./icons";
 
 type ResultMode = "opportunities" | "places" | "learning";
+type ResultItem = { id: string; title: string; meta: string };
 
 type SpeechResult = { transcript: string };
 
@@ -130,6 +132,7 @@ export default function AskAfterScroll() {
   const [voiceOn, setVoiceOn] = useState(true);
   const [notice, setNotice] = useState("");
   const [mode, setMode] = useState<ResultMode | null>(null);
+  const [resultItems, setResultItems] = useState<ResultItem[] | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [actionComplete, setActionComplete] = useState(false);
   const [messages, setMessages] = useState<
@@ -155,7 +158,7 @@ export default function AskAfterScroll() {
     window.speechSynthesis.speak(utterance);
   };
 
-  const sendQuestion = (nextQuery: string) => {
+  const sendQuestion = async (nextQuery: string) => {
     const cleanedQuery = nextQuery.trim();
     if (!cleanedQuery || thinking) return;
 
@@ -169,17 +172,34 @@ export default function AskAfterScroll() {
     setThinking(true);
     setNotice("");
     setActionComplete(false);
+    setMode(null);
+    setResultItems(null);
 
-    window.setTimeout(() => {
+    try {
+      const response = await socialMedoa.ask(cleanedQuery);
+      const sources = response.sources.map((source, index) => ({
+        id: `source-${index}`,
+        title: source.text,
+        meta: "Social-MeDoa memory",
+      }));
       setMode(nextMode);
-      setSelectedId(response.items[0].id);
+      setResultItems(sources);
+      setSelectedId(sources[0]?.id ?? "");
       setMessages((current) => [
         ...current,
         { id: Date.now() + 1, role: "assistant", text: response.answer },
       ]);
-      setThinking(false);
       if (voiceOn) speak(response.answer);
-    }, 700);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Scout could not reach Social-MeDoa.";
+      setNotice(message);
+      setMessages((current) => [
+        ...current,
+        { id: Date.now() + 1, role: "assistant", text: "I could not reach your Social-MeDoa memory yet. Add the backend environment values, then try again." },
+      ]);
+    } finally {
+      setThinking(false);
+    }
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -226,6 +246,7 @@ export default function AskAfterScroll() {
   };
 
   const result = mode ? resultSets[mode] : null;
+  const visibleItems = resultItems ?? [];
 
   return (
     <section className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[1060px] flex-col py-2">
@@ -355,7 +376,12 @@ export default function AskAfterScroll() {
             <div className="ml-11 max-w-[720px] border-l-2 pl-4" style={{ borderColor: result.accent }}>
               <p className="text-[10px] font-bold uppercase tracking-[0.09em] text-muted">Found in your saves</p>
               <div className="mt-3 flex flex-col gap-2">
-                {result.items.map((item) => {
+                {visibleItems.length === 0 && (
+                  <p className="rounded-lg bg-card-muted px-3 py-2 text-[11px] text-muted">
+                    Social-MeDoa did not return matching memory snippets for this question.
+                  </p>
+                )}
+                {visibleItems.map((item) => {
                   const memory = memories.find((entry) => entry.id === item.id);
                   const selected = selectedId === item.id;
                   return (
@@ -375,7 +401,7 @@ export default function AskAfterScroll() {
                     >
                       <span
                         className="relative h-11 overflow-hidden rounded-md bg-card-muted bg-cover bg-center"
-                        style={{ backgroundImage: `url("${memory?.media.image}")` }}
+                        style={memory ? { backgroundImage: `url("${memory.media.image}")` } : undefined}
                       >
                         <span className="absolute bottom-1 left-1 flex h-3.5 w-3.5 items-center justify-center rounded bg-black/55 text-white">
                           <XLogo size={7} />
@@ -400,12 +426,12 @@ export default function AskAfterScroll() {
                 <span className="min-w-0">
                   <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-muted">Next move</span>
                   <span className="mt-0.5 block truncate text-[12px] font-bold">
-                    {result.items.find((item) => item.id === selectedId)?.title}
+                    {visibleItems.find((item) => item.id === selectedId)?.title ?? "Choose a memory"}
                   </span>
                 </span>
                 <button
                   type="button"
-                  disabled={actionComplete}
+                  disabled={actionComplete || !selectedId}
                   onClick={() => setActionComplete(true)}
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-foreground px-3 py-2 text-[11px] font-bold text-background transition-transform hover:-translate-y-0.5 disabled:opacity-75"
                 >
